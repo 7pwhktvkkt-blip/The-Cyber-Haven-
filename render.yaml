@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: cyber-haven-bot
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: UPI_ID
+        value: tomar-upi@okhdfcbank
+      - key: SHOP_PHONE
+        value: "919876543210"
