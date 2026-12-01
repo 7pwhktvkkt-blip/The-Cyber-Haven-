@@ -19,7 +19,7 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
-} = require('@whiskeysockets/baileys');
+} = require('@chaeulso/baileys'); // fork: upstream Baileys-er endless 408 loop + pairing 515 bug fix kora
 
 const PORT = process.env.PORT || 3000;
 const UPI_ID = process.env.UPI_ID || 'tomar-upi@okhdfcbank'; // <-- ekhane tor UPI ID bosao (.env-e)
@@ -62,6 +62,7 @@ let connStatus = 'starting'; // starting | qr_ready | connected | disconnected
 let connectedNumber = '';
 let pairingCode = null;
 let pairingPhone = '';
+let lastPairAt = 0; // pairing code chaoyar por 90 sec socket restart koro na — nahole code more jay
 const sessions = new Map(); // senderJid -> { step, service, name }
 
 function serviceListText() {
@@ -197,6 +198,12 @@ async function startBot() {
       const loggedOut = code === DisconnectReason.loggedOut;
       connStatus = 'disconnected';
       console.log('Disconnected, code:', code, '|', msg.slice(0, 200), loggedOut ? '(logged out)' : '');
+      // Pairing cholakalin restart korle code-ta more jay — 90 sec wait koro.
+      if (!loggedOut && Date.now() - lastPairAt < 90000) {
+        console.log('Pairing cholche — 90 sec porjonto restart korchi na, code-ta beche thakbe.');
+        setTimeout(startBot, 90000 - (Date.now() - lastPairAt));
+        return;
+      }
       // 408 loop-e QR noshto koro na: QR na scan hole 10 sec wait, tarpor retry.
       // 515 (restartRequired) scan-er por normal — tokhon taratari retry.
       if (!loggedOut) setTimeout(startBot, code === 515 ? 1000 : 10000);
@@ -265,8 +272,16 @@ app.get('/api/status', (req, res) => {
 app.post('/api/pair', async (req, res) => {
   try {
     const phone = String(req.body.phone || '').replace(/\D/g, '');
-    if (!sock) return res.status(503).json({ error: 'Bot ekhono start hoyni' });
     if (phone.length < 10) return res.status(400).json({ error: 'Sothik number dao, country code soho, jemon 919876543210' });
+    // Socket bondho thakle age restart kore connecting howa porjonto wait koro —
+    // bondho socket-e code chailei "Connection Closed" ase, ar code-ta kaaj kore na.
+    if (!sock || connStatus === 'disconnected') {
+      console.log('Pair chawa hoyeche, kintu socket disconnected — restart korchi...');
+      startBot().catch(() => {});
+      await new Promise(r => setTimeout(r, 5000));
+      if (!sock) return res.status(503).json({ error: 'Bot restart hochhe, 10 sec por abar try koro' });
+    }
+    lastPairAt = Date.now();
     const code = await sock.requestPairingCode(phone);
     pairingCode = code; pairingPhone = phone;
     res.json({ code, phone });

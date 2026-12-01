@@ -54,6 +54,19 @@ Tumi risk jene ei code cheyecho, tai baniye dilam.
 5. Deploy hole Render je link debe (jemon `https://cyber-haven-bot.onrender.com`) — oi link khule QR scan koro.
 6. **Free server ghumiye pore:** Render free server 15 min kaaj na korle ghumiye jay. Jagiye rakhte [UptimeRobot](https://uptimerobot.com) free monitor-e Render link-ta 5 min por por ping korte dao.
 
+## v1.1 fix (1 Dec 2026) — pairing code "Couldn't link device" hole
+
+Render-e prothom deploy-e dekha geche: Status `disconnected`, `Error: Connection Closed`, ar code `E9YRJD3W` bosale WhatsApp bole `Couldn't link device`.
+
+Karon: purono Baileys 6.7.24-e **endless 408 loop** bug ache — socket barbar bondho hoye notun socket khole, ar pairing code chaoyar somoy socket bondho thakle code-ta more jay.
+
+Fix:
+- Baileys bodle **@chaeulso/baileys 7.5.0** (fork — 408 loop + pairing 515 fix kora).
+- Pairing code chaoyar por **90 sec socket restart bondho** — code-ta beche thake.
+- Socket disconnected thakle age restart kore 5 sec wait kore tarpor code chawa hoy — bondho socket-e ar `Connection Closed` asbe na.
+
+Update korte: GitHub-e notun `package.json` + `server.js` upload koro, Render-e **Manual Deploy → Clear build cache & deploy** chap dao, deploy sesh hole notun code nao.
+
 ## Test kora hoyeche — sott report
 
 - `node --check server.js` OK, `package.json` OK, `npm install` OK (182 package, Baileys 6.7.24).
